@@ -38,7 +38,7 @@ jobs:
           for f in main.js manifest.json styles.css; do
             test -s "$f" || { echo "::error::$f is missing or empty"; exit 1; }
           done
-      - uses: grethel-labs/.github/actions/release-publish@8a1a7bc11f0a85809f662ab9bcc675a03e08f33f # v1
+      - uses: grethel-labs/.github/actions/release-publish@83101af701bfceec136f5d0283677486af32466d # v1
         with:
           version: ${{ github.ref_name }}
           tag: ${{ github.ref_name }}
