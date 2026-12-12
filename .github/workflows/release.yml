@@ -4,21 +4,29 @@ name: Release
 # (integrations/obsidian). The release workflow there pushes the built plugin
 # files to main and then a tag equal to the manifest version (no "v", as
 # Obsidian requires). This workflow turns that tag into the GitHub release
-# with the assets Obsidian downloads: main.js, manifest.json and styles.css.
+# with the assets Obsidian downloads: main.js, manifest.json and styles.css,
+# published with the shared grethel-labs release-publish action: SHA256SUMS,
+# Sigstore bundles and build provenance next to them. No major tag here.
 
 on:
   push:
     tags: ["[0-9]*.[0-9]*.[0-9]*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     name: Create release ${{ github.ref_name }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the release
+      id-token: write # Sigstore keyless signing
+      attestations: write # build provenance
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the tag against the manifest
         run: |
           set -euo pipefail
@@ -30,15 +38,13 @@ jobs:
           for f in main.js manifest.json styles.css; do
             test -s "$f" || { echo "::error::$f is missing or empty"; exit 1; }
           done
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "::notice::Release $GITHUB_REF_NAME already exists."
-          else
-            gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css \
-              --title "$GITHUB_REF_NAME" \
-              --notes "Excaliplant $GITHUB_REF_NAME. Changelog and source: https://github.com/grethel-labs/excaliplant/releases/tag/v$GITHUB_REF_NAME"
-          fi
+      - uses: grethel-labs/.github/actions/release-publish@8a1a7bc11f0a85809f662ab9bcc675a03e08f33f # v1
+        with:
+          version: ${{ github.ref_name }}
+          tag: ${{ github.ref_name }}
+          title: ${{ github.ref_name }}
+          notes: "Excaliplant ${{ github.ref_name }}. Changelog and source: https://github.com/grethel-labs/excaliplant/releases/tag/v${{ github.ref_name }}"
+          files: |
+            main.js
+            manifest.json
+            styles.css
